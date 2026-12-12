@@ -192,7 +192,9 @@
         "dataType": "binary",
         "loader": "pdfLoader",
         "textSplittingMode": "custom",
-        "options": {}
+        "options": {
+          "splitPages": true
+        }
       },
       "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
       "typeVersion": 1.1,
@@ -491,7 +493,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "67ad55a1-593e-41e9-8d36-8e07a7e1be5a",
+  "versionId": "59b9a648-b2f6-46c2-9367-b1af6a07a0b4",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "ae65867a1d2cdb8748be968080e9fd1324f3e679eec2b95c1554e25be8a0e9c9"
