@@ -19,7 +19,8 @@ When you click **Send**, the browser posts the PDF and your question to n8n Clou
 3. Open the **OpenAI Chat Model** node attached to the agent. Select desired model, by default it is intentionally set to **gpt-4o-mini** for this prototype
 4. Choose your n8n Cloud credits as the payment option (**Use Gateway credits** on supported accounts). Each model call uses credits. For the detailed setup, see [course Lab 1.1 · Build your first AI agent in n8n](https://github.com/initmahesh/MLAI-community-labs/blob/main/Cohort-Labs/cohort-11/week-1/1.1-n8n-agent/README.md).
 5. Save the workflow. Open the **Webhook** node, select **Test URL**, and copy the full webhook URL.
-(../assets/screenshots/webhook-url.png)
+
+   ![The n8n Webhook node with Test URL selected and Listen for test event visible](./assets/screenshots/webhook-url.png)
 
 6. Copy [app/config.example.js](./app/config.example.js) to `app/config.js`. Paste your copied Test URL between the quotes and save. The page loads `config.js` automatically. Git ignores the file, and the URL is visible in the browser.
 
@@ -40,7 +41,9 @@ For an always-on demo, publish the workflow in n8n, copy the **Production URL** 
 ## Limitations
 
 - **The PDF is uploaded with every question.** You can leave the same file selected in the browser, but each click on **Send** sends it to n8n again. The workflow extracts and processes the text each time.
-- **Large documents can exceed the model’s context window.** The extracted text, question, instructions, and answer must fit in one model call. This workflow has no document index or passage retrieval, so a long PDF can exceed that limit even when the upload succeeds.
+- **Long documents can exceed the model’s working memory.** The model’s context window must hold the full PDF text, your question, the instructions and the answer. Even if the upload succeeds, a long document can exceed that limit because Week 1 sends the entire text to the model for every question.
 - **Answer quality depends on the extracted text.** Check quotations against the PDF. An image-only scan may need OCR before this workflow can read it.
 
 This learning prototype includes AI-generated code that has not undergone a full manual review.
+
+Next up in [Week 2 · Agentic Contract Review](../week-2-agentic-contract-review/README.md), the assistant indexes the PDF once and searches it when a question calls for evidence.
