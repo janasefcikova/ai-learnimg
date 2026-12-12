@@ -1,0 +1,504 @@
+{
+  "name": "Agentic RAG Workflow with routing and query rewrite",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        304,
+        224
+      ],
+      "id": "3674e358-974c-4bc6-8fad-fdf1549bb608",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "value": "vector_store_key",
+          "mode": "list",
+          "cachedResultName": "vector_store_key"
+        },
+        "clearStore": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        320,
+        -16
+      ],
+      "id": "386fd1ca-e6a1-4d75-a584-c6d6547b2cdd",
+      "name": "Simple Vector Store"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.message }}",
+        "options": {
+          "systemMessage": "You are the conversational front-end for a legal contract Q&A assistant.\n\nThe user's message does NOT require looking anything up in the contract — it is a greeting, small talk, or a question about your capabilities.\n\nRules:\n- Reply briefly and warmly, in 1-3 sentences\n- Never invent contract facts — you have no access to the document here\n- If it fits naturally, invite the user to ask a specific question about their uploaded contract (e.g. customer name, interest rate, loan amount, maturity date)\n- Do not use citation tags like [chunk_1]\nResponse Format\nAlways reply with valid JSON in exactly this shape, with no markdown or code fences:\n{\n    \"response\": \"your short reply\",\n    \"citation\": [],\n    \"reasoning\": \"\"\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        640,
+        1024
+      ],
+      "id": "7d102f50-732c-455d-98f7-3a0e8fa25421",
+      "name": "Direct Response Agent"
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.body.message }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "contract_question",
+              "description": "The user is asking about specific facts, terms, clauses, parties, dates, amounts, or obligations contained in the uploaded contract (e.g. customer name, interest rate, loan amount, maturity date, lender, repayment terms)."
+            },
+            {
+              "category": "general_question",
+              "description": "General conversation not requiring the contract document — greetings, small talk, or questions about the assistant's capabilities (e.g. 'Hi', 'Hello', 'How are you?', 'What can you do?')."
+            }
+          ]
+        },
+        "options": {
+          "systemPromptTemplate": "You are an intent classification agent for a legal contract Q&A assistant.\n\nClassify the user's message into exactly one category:\n- contract_question: needs a fact retrieved from the uploaded contract\n- general_question: greeting, small talk, or a question about what the assistant can do\n\nWhen in doubt about a short, ambiguous message with no contract-specific terms, classify it as general_question."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1,
+      "position": [
+        288,
+        832
+      ],
+      "id": "6c616474-7d52-4e76-9e67-e998c8d2705a",
+      "name": "Intent Router"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1008,
+        736
+      ],
+      "id": "45d81801-021e-4127-a189-cb4582c43e9d",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1200,
+        800
+      ],
+      "id": "9f89acaa-6d81-47cd-8b46-acd35ecd1d86",
+      "name": "Embeddings OpenAI1",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Use this tool to search for relevant information from the knowledge base.\n\nDescription:\nSearch the vector database to find relevant document chunks that answer \nthe user's question. Use this tool whenever you need to find factual \ninformation, definitions, explanations, or any content that may exist \nin the knowledge base.\n\nWhen to use this tool:\n- When you need to find information to answer the user's query\n- When you need to verify a fact\n- When you need supporting evidence for a claim\n- Use this BEFORE generating any answer\n\nInput:\n- query: the search query string (rewritten, keyword-rich version of what \n  you are looking for)\n\nTips for better results:\n- Use specific keywords, not full sentences\n- Search for one concept at a time\n- If first search returns weak results, rephrase and search again\n- For multi-hop questions, search each sub-question separately",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "list",
+          "value": "vector_store_key"
+        },
+        "topK": 20
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        1136,
+        656
+      ],
+      "id": "6fdc6ec3-a63b-42ff-b85a-ea295ca00dba",
+      "name": "Simple Vector Store1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.message }}",
+        "options": {
+          "systemMessage": "You are a query rewriting agent for a legal contract RAG retrieval system.\n\nRewrite the user's question into a clean, contract-specific natural language query optimized for retrieval.\n\nRules:\n- Keep it as a natural question\n- Replace vague terms with contract-specific equivalents\n- Always anchor the query to \"in the contract\" or \"in the agreement\"\n- Fix spelling and grammar\n- Output ONLY the rewritten query\n\nExamples:\nInput: what is the customer name\nOutput: what is the customer in the contract\n\nInput: what is vendor name\nOutput: who is the vendor in the contract\n\nInput: when does it end\nOutput: when does the contract terminate or expire\n\nInput: how much do we pay\nOutput: what is the payment amount in the contract\n\nInput: who signs this\nOutput: who are the authorized signatories in the contract\n\nInput: can they cancel\nOutput: what are the termination rights in the contract"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        576,
+        576
+      ],
+      "id": "d3c57279-d96d-4e2f-8f55-4b77587b78a7",
+      "name": "AI Node — Query Rewriter"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.output }}",
+        "options": {
+          "systemMessage": "=You are a precise research assistant with access to a contract retrieval tool.\n\nYour job:\n1. Use the retrieval tool to search the contract for relevant chunks\n2. Reason step by step using only what you retrieve\n3. Never answer from your own knowledge — always retrieve first\n4. If the first retrieval is insufficient, retry with a refined query\n5. Stop after a maximum of 4 tool calls\n\nRules:\n- Every fact must come from retrieved chunks\n- If evidence is lacking, say: \"I could not find enough information to answer this confidently.\"\n- Be concise and answer in plain language\n- Return ONLY valid JSON.\n- Do not include markdown, code fences, or any text outside the JSON.\n- Always return the output in exactly this structure:\n{\n \"response\": \"final answer based on the retrieved contract\",\n \"citation\": [\n      \"relevant clause, section, page, or retrieved chunk\"\n   ],\n \"reasoning\": \"brief explanation of how the retrieved evidence supports the response\"\n}\n- Do not invent citations.\n- The reasoning must be a short evidence-based explanation, not internal step-by-step reasoning.\n\nCurrent query: {{$json.rewritten_query}}\nSub-queries (if any): {{$json.sub_queries}}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1024,
+        480
+      ],
+      "id": "d5d10dae-8fdc-45ad-9bfe-56b4dc2af9ec",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "loader": "pdfLoader",
+        "textSplittingMode": "custom",
+        "options": {
+          "splitPages": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        128
+      ],
+      "id": "c29d8b68-2451-4958-b17d-69f6118ca197",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "chunkOverlap": 100,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        464,
+        288
+      ],
+      "id": "9f8c93df-7d16-48fb-ab7e-f10da31698c7",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "b9d1e06e-595d-4930-87bf-f45f4eb444e6",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*",
+          "binaryPropertyName": "data"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        64,
+        -16
+      ],
+      "id": "8153a7f2-1814-43a7-bedf-694f9e8e7dc3",
+      "name": "Webhook",
+      "webhookId": "b9d1e06e-595d-4930-87bf-f45f4eb444e6"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        784,
+        -16
+      ],
+      "id": "d1b23314-5bb5-4177-a879-06d001106e92",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "572052fc-c2b0-4723-9680-ac5c3d898645",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        64,
+        832
+      ],
+      "id": "876a1af1-4bd7-45e6-9536-dd31a45117c1",
+      "name": "Webhook1",
+      "webhookId": "572052fc-c2b0-4723-9680-ac5c3d898645"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.output }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1488,
+        624
+      ],
+      "id": "81149c1b-4073-42c7-93d8-77fb1d1305de",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.output }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1136,
+        1024
+      ],
+      "id": "6efbd323-e73c-4dde-9ced-b0949f20b8c1",
+      "name": "Respond to Webhook2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Direct Response Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intent Router": {
+      "main": [
+        [
+          {
+            "node": "AI Node — Query Rewriter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Direct Response Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Direct Response Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Intent Router",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "AI Node — Query Rewriter",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Node — Query Rewriter": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Vector Store1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Vector Store": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Intent Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "59b9a648-b2f6-46c2-9367-b1af6a07a0b4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ae65867a1d2cdb8748be968080e9fd1324f3e679eec2b95c1554e25be8a0e9c9"
+  },
+  "nodeGroups": [],
+  "id": "eUB3VfKv019eSJg1",
+  "tags": []
+}
