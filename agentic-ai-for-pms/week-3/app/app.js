@@ -1,8 +1,9 @@
 (function () {
   'use strict';
 
-  const INGESTION_WEBHOOK_URL = window.INGESTION_WEBHOOK_URL?.trim();
-  const CHAT_WEBHOOK_URL = window.CHAT_WEBHOOK_URL?.trim();
+  const CONFIG = window.APP_CONFIG || {};
+  const INGESTION_WEBHOOK_URL = CONFIG.INGESTION_WEBHOOK_URL?.trim();
+  const CHAT_WEBHOOK_URL = CONFIG.CHAT_WEBHOOK_URL?.trim();
   const REQUEST_TIMEOUT_MS = 120000;
 
   // ---- Elements ----
@@ -25,6 +26,7 @@
   let currentPdfUrl = null;
   let fileSelection = 0;
   let activeRequest = null;
+  let currentContractName = null;
 
   // ---- Helpers ----
   function formatSize(bytes) {
@@ -78,6 +80,7 @@
     }
     uploadError.hidden = true;
     currentPdfUrl = pdfUrl;
+    currentContractName = contractNameFromFile(file.name);
 
     // The browser's built-in PDF viewer renders the contract and scrolls inside the left panel.
     pdfViewer.src = currentPdfUrl;
@@ -107,7 +110,8 @@
       await postWebhook(INGESTION_WEBHOOK_URL, body, new AbortController());
       toolbarStatus.textContent = file.name;
       chatInput.disabled = false;
-      addMessage('Loaded “' + file.name + '”. What would you like to review in this contract?', 'assistant');
+      const loaded = addMessage('Loaded “' + file.name + '”. What would you like to review in this contract?', 'assistant');
+      restoreHistory(currentContractName, selection, loaded);
     } catch (err) {
       toolbarStatus.textContent = 'Indexing failed';
       showError(describeError(err) + ' Use “Replace PDF” to upload again.');
@@ -162,8 +166,12 @@
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
+  function buildMessage(text, role) {
+    return el('div', 'message ' + role, text);
+  }
+
   function addMessage(text, role) {
-    const node = el('div', 'message ' + role, text);
+    const node = buildMessage(text, role);
     messagesEl.appendChild(node);
     scrollToBottom();
     return node;
@@ -180,7 +188,7 @@
 
   // Renders { response, citation[], reasoning } as one assistant reply.
   // All text goes in through textContent, so nothing in the reply is run as HTML.
-  function addAnswer(answer) {
+  function buildAnswer(answer) {
     const node = el('div', 'message assistant answer');
     node.appendChild(el('p', 'answer-text', answer.response));
 
@@ -204,8 +212,55 @@
       node.appendChild(block);
     }
 
-    messagesEl.appendChild(node);
+    return node;
+  }
+
+  function addAnswer(answer) {
+    messagesEl.appendChild(buildAnswer(answer));
     scrollToBottom();
+  }
+
+  // Lets the history panel render saved turns with the exact same components as a live chat.
+  window.ChatUI = { buildMessage, buildAnswer };
+
+  // ---- Saved chats (Supabase) ----
+  function contractNameFromFile(fileName) {
+    const name = String(fileName || '').replace(/\.[^./\\]+$/, '').trim();
+    return name || 'Untitled contract';
+  }
+
+  // Fire-and-forget: never awaited by the chat, and failures are only logged.
+  function saveChat(question, answer) {
+    try {
+      window.Supabase.saveChat({
+        contract_name: currentContractName || 'Untitled contract',
+        question,
+        response: answer.response,
+        citation: answer.citation.length ? answer.citation : null,
+        reasoning: answer.reasoning || null,
+      }).catch((err) => console.warn('Could not save chat message:', err));
+    } catch (err) {
+      console.warn('Could not save chat message:', err);
+    }
+  }
+
+  // Puts earlier saved turns for this contract above the "Loaded" message. Silent on failure.
+  async function restoreHistory(name, selection, beforeNode) {
+    try {
+      const rows = await window.Supabase.getConversation(name);
+      if (!rows.length || selection !== fileSelection || !beforeNode.isConnected) return;
+      const frag = document.createDocumentFragment();
+      frag.appendChild(el('div', 'history-divider', 'Previous conversation'));
+      rows.forEach((r) => {
+        frag.appendChild(buildMessage(r.question, 'user'));
+        frag.appendChild(buildAnswer({ response: r.response, citation: r.citation || [], reasoning: r.reasoning || '' }));
+      });
+      frag.appendChild(el('div', 'history-divider', 'This session'));
+      messagesEl.insertBefore(frag, beforeNode);
+      scrollToBottom();
+    } catch (err) {
+      console.warn('Could not load chat history:', err);
+    }
   }
 
   function addError(text) {
@@ -335,7 +390,10 @@
 
     try {
       const answer = await askWebhook(question, request);
-      if (activeRequest === request) addAnswer(answer);
+      if (activeRequest === request) {
+        addAnswer(answer);
+        saveChat(question, answer);
+      }
     } catch (err) {
       if (activeRequest !== request) return;
       console.error('Webhook request failed:', err);
