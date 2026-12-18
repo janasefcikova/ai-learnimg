@@ -127,12 +127,6 @@
   }
 
   dropZone.addEventListener('click', openPicker);
-  dropZone.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      openPicker();
-    }
-  });
   replaceBtn.addEventListener('click', openPicker);
 
   fileInput.addEventListener('change', () => {
@@ -216,8 +210,10 @@
   }
 
   function addAnswer(answer) {
-    messagesEl.appendChild(buildAnswer(answer));
+    const node = buildAnswer(answer);
+    messagesEl.appendChild(node);
     scrollToBottom();
+    return node;
   }
 
   // Lets the history panel render saved turns with the exact same components as a live chat.
@@ -230,7 +226,7 @@
   }
 
   // Fire-and-forget: never awaited by the chat, and failures are only logged.
-  function saveChat(question, answer) {
+  function saveChat(question, answer, answerNode) {
     try {
       window.Supabase.saveChat({
         contract_name: currentContractName || 'Untitled contract',
@@ -238,10 +234,17 @@
         response: answer.response,
         citation: answer.citation.length ? answer.citation : null,
         reasoning: answer.reasoning || null,
-      }).catch((err) => console.warn('Could not save chat message:', err));
+      }).catch((err) => { console.warn('Could not save chat message:', err); markUnsaved(answerNode); });
     } catch (err) {
       console.warn('Could not save chat message:', err);
+      markUnsaved(answerNode);
     }
+  }
+
+  // Tells the user this turn will not appear in saved history, without interrupting the chat.
+  function markUnsaved(answerNode) {
+    if (!answerNode || !answerNode.isConnected) return;
+    answerNode.appendChild(el('p', 'answer-unsaved', 'Not saved to chat history.'));
   }
 
   // Puts earlier saved turns for this contract above the "Loaded" message. Silent on failure.
@@ -391,8 +394,8 @@
     try {
       const answer = await askWebhook(question, request);
       if (activeRequest === request) {
-        addAnswer(answer);
-        saveChat(question, answer);
+        const answerNode = addAnswer(answer);
+        saveChat(question, answer, answerNode);
       }
     } catch (err) {
       if (activeRequest !== request) return;

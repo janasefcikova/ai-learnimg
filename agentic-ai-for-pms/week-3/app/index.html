@@ -29,13 +29,13 @@
         <span id="file-size" class="file-meta"></span>
       </div>
       <button id="replace-btn" class="btn btn-ghost-dark" type="button" hidden>Replace PDF</button>
-      <button id="history-btn" class="btn btn-ghost-dark" type="button" aria-haspopup="dialog">
+      <button id="history-btn" class="btn btn-ghost-dark" type="button">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
         </svg>
         Chat history
       </button>
-      <button id="feedback-btn" class="btn btn-ghost-dark" type="button" aria-haspopup="dialog">
+      <button id="feedback-btn" class="btn btn-ghost-dark" type="button">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
         </svg>
@@ -46,7 +46,8 @@
 
   <main class="layout">
     <!-- Left column: contract -->
-    <section class="panel document-panel" aria-label="Contract preview">
+    <section class="panel document-panel" aria-labelledby="doc-heading">
+      <h2 id="doc-heading" class="visually-hidden">Contract preview</h2>
       <div class="panel-toolbar">
         <span class="eyebrow">Contract</span>
         <span id="toolbar-status" class="toolbar-status" role="status">No contract selected</span>
@@ -60,7 +61,7 @@
 
       <p id="upload-error" class="upload-error" role="alert" hidden></p>
       <div class="viewer">
-        <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Upload a contract PDF">
+        <div id="drop-zone" class="drop-zone">
           <span class="drop-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 17v-6M9 14l3-3 3 3"/>
@@ -68,7 +69,7 @@
           </span>
           <p class="drop-title">Drop your contract PDF here</p>
           <p class="drop-sub">or</p>
-          <span class="btn btn-primary drop-btn">Browse files</span>
+          <button type="button" class="btn btn-primary drop-btn">Browse files</button>
           <p class="drop-hint">PDF files only</p>
         </div>
         <iframe id="pdf-viewer" class="pdf-viewer" title="Contract PDF" hidden></iframe>
@@ -77,7 +78,7 @@
     </section>
 
     <!-- Right column: chat -->
-    <section class="panel chat-panel" aria-label="Contract review chat">
+    <section class="panel chat-panel" aria-labelledby="chat-heading">
       <div class="chat-header">
         <span class="chat-avatar" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -85,18 +86,18 @@
           </svg>
         </span>
         <div>
-          <h2>Ask about this contract</h2>
-          <p>Answers are based on your uploaded contract.</p>
+          <h2 id="chat-heading">Ask about this contract</h2>
+          <p id="chat-hint">Answers are based on your uploaded contract.</p>
         </div>
       </div>
 
-      <div id="messages" class="messages" aria-live="polite">
+      <div id="messages" class="messages" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions">
         <div class="message assistant">Upload a contract to ask about payment terms, renewal dates, or termination clauses.</div>
       </div>
 
       <form id="chat-form" class="chat-form">
         <label for="chat-input" class="visually-hidden">Your question</label>
-        <textarea id="chat-input" rows="1" placeholder="Ask about the contract…" disabled></textarea>
+        <textarea id="chat-input" rows="1" placeholder="Ask about the contract…" aria-describedby="chat-hint" disabled></textarea>
         <button id="send-btn" class="btn btn-primary send-btn" type="submit" disabled>
           Send
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -122,9 +123,9 @@
     <form id="feedback-form" class="modal-body" novalidate>
       <div id="fb-error" class="banner banner-danger" role="alert" hidden></div>
 
-      <fieldset class="field" id="fb-rating-field">
+      <fieldset class="field" id="fb-rating-field" aria-describedby="fb-rating-help">
         <legend class="field-label">Rating <span class="req" aria-hidden="true">*</span><span class="visually-hidden">(required)</span></legend>
-        <div class="stars" id="fb-stars" aria-describedby="fb-rating-help fb-rating-err">
+        <div class="stars" id="fb-stars">
               <input type="radio" id="fb-rating-1" name="rating" value="1" class="visually-hidden">
               <label for="fb-rating-1" class="star" title="1 out of 5"><span class="visually-hidden">1 out of 5</span><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></label>
               <input type="radio" id="fb-rating-2" name="rating" value="2" class="visually-hidden">
@@ -194,7 +195,7 @@
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
-    <div id="hist-body" class="hist-body" aria-live="polite"></div>
+    <div id="hist-body" class="hist-body"></div>
   </dialog>
 
   <script src="config.js"></script>

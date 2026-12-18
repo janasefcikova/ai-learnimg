@@ -46,6 +46,7 @@
     const okRating = Number.isInteger(r) && r >= 1 && r <= 5;
     setError(null, ratingErr, okRating ? '' : 'Please choose a rating from 1 to 5.');
     starsEl.classList.toggle('is-invalid', !okRating);
+    document.getElementById('fb-rating-field').setAttribute('aria-describedby', okRating ? 'fb-rating-help' : 'fb-rating-help fb-rating-err');
     if (!okRating) errs.push(radios[0]);
     const c = comment.value.trim();
     setError(comment, commentErr, !c ? 'Please enter your feedback.' : c.length > 1000 ? 'Feedback must be 1000 characters or fewer.' : '');

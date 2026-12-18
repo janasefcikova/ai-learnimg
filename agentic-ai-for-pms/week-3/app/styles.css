@@ -100,7 +100,12 @@
   --shadow-md: 0 4px 12px rgba(7, 10, 14, 0.08);
 
   --focus-ring: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--border-focus);
-  --focus-ring-field: 0 0 0 2px rgba(17, 90, 203, 0.2);
+  --shadow-lg: 0 12px 32px rgba(7, 10, 14, 0.14);
+  --overlay: rgba(7, 10, 14, 0.48);
+  --success-bg: #e7f6e7;
+  --success-text: #0d720a;
+  --danger-border-strong: var(--red-500);
+  --focus-ring-field: 0 0 0 2px rgba(17, 90, 203, 0.2); /* = --blue-500 at 20% */
 }
 
 * { box-sizing: border-box; }
@@ -128,6 +133,8 @@ body {
   height: 1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  margin: -1px;
   white-space: nowrap;
 }
 
@@ -351,7 +358,6 @@ body {
 
 .drop-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; color: var(--text-primary); }
 .drop-sub { margin: var(--space-1) 0 var(--space-3); color: var(--text-secondary); font-size: 14px; line-height: 22px; }
-.drop-btn { pointer-events: none; }
 .drop-hint { margin: var(--space-3) 0 0; color: var(--text-secondary); font-size: 12px; line-height: 18px; }
 
 .upload-error {
@@ -438,6 +444,8 @@ body {
   padding-top: var(--space-3);
   border-top: 1px solid var(--border-default);
 }
+
+.answer-unsaved { margin: var(--space-2) 0 0; font-size: 12px; line-height: 18px; color: var(--text-secondary); }
 
 .answer-label {
   margin-bottom: var(--space-2);
@@ -543,7 +551,7 @@ body {
   line-height: 20px;
 }
 .chat-form textarea::placeholder { color: var(--text-tertiary); }
-.chat-form textarea:focus { outline: none; }
+.chat-form textarea:focus { outline: 2px solid transparent; outline-offset: 2px; }
 .chat-form textarea:disabled { cursor: not-allowed; }
 
 .send-btn { flex-shrink: 0; }
@@ -553,21 +561,25 @@ body {
   html, body { height: auto; }
   .app-header { padding: var(--space-2) var(--space-4); }
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 70vh 70vh;
+    grid-template-rows: 70dvh 70dvh;
   }
   .panel + .panel { border-left: 0; border-top: 1px solid var(--border-subtle); }
   .file-name { max-width: 50vw; }
-  .btn, .toolbar-link, .btn-ghost-dark { min-height: 44px; }
+  .btn, .toolbar-link, .btn-ghost-dark, .icon-btn, .star { min-height: 44px; }
+  .icon-btn, .star { min-width: 44px; }
   .chat-form textarea { font-size: 16px; line-height: 24px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  .message.typing span { animation: none; opacity: .6; }
 }
 
 /* ---------- Feedback modal ---------- */
@@ -582,17 +594,18 @@ body {
 
 .modal {
   width: min(520px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
   max-height: calc(100dvh - 32px);
   padding: 0;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xl);
   background: var(--bg-surface);
   color: var(--text-primary);
-  box-shadow: 0 12px 32px rgba(7, 10, 14, 0.14);
+  box-shadow: var(--shadow-lg);
   overflow: auto;
 }
 .modal[open] { animation: modal-in .2s ease-out; }
-.modal::backdrop { background: rgba(7, 10, 14, 0.48); }
+.modal::backdrop { background: var(--overlay); }
 @keyframes modal-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 .modal-header {
@@ -646,24 +659,26 @@ body {
 textarea.input { resize: vertical; min-height: 96px; }
 .input::placeholder { color: var(--text-tertiary); }
 .input:hover:not(:disabled) { border-color: var(--border-strong); }
-.input:focus { outline: none; border-color: var(--border-focus); box-shadow: var(--focus-ring-field); }
-.input[aria-invalid="true"] { border-color: var(--red-500); }
+.input:focus { outline: 2px solid transparent; outline-offset: 2px; border-color: var(--border-focus); box-shadow: var(--focus-ring-field); }
+.input[aria-invalid="true"] { border-color: var(--danger-border-strong); }
 .input:disabled { background: var(--bg-sunken); color: var(--text-tertiary); cursor: not-allowed; }
 
 /* Star rating: real radio inputs, stars fill up to the hovered/selected value */
-.stars { display: flex; align-items: center; gap: var(--space-1); }
+.stars { position: relative; display: flex; align-items: center; gap: var(--space-1); }
 .star {
   display: grid;
   place-items: center;
   width: 36px;
   height: 36px;
   border-radius: var(--radius-md);
-  color: var(--grey-100);
+  color: var(--grey-300);
   cursor: pointer;
   transition: color .1s ease-out;
 }
-.star svg { fill: currentColor; }
-.star.is-on { color: var(--accent); }
+/* Unselected = outline only, selected = filled, so state is not conveyed by color alone */
+.star svg { fill: none; }
+.star.is-on { color: var(--brand); }
+.star.is-on svg { fill: currentColor; }
 .star:hover { background: var(--bg-sunken); }
 .stars input:focus-visible + .star { outline: 2px solid var(--border-focus); outline-offset: 2px; }
 .stars.is-disabled .star { cursor: not-allowed; pointer-events: none; opacity: .6; }
@@ -678,8 +693,8 @@ textarea.input { resize: vertical; min-height: 96px; }
 .spinner {
   width: 14px;
   height: 14px;
-  border: 2px solid rgba(255, 255, 255, 0.4);
-  border-top-color: #fff;
+  border: 2px solid color-mix(in srgb, var(--text-inverse) 40%, transparent);
+  border-top-color: var(--text-inverse);
   border-radius: 50%;
   animation: spin .7s linear infinite;
 }
@@ -687,7 +702,7 @@ textarea.input { resize: vertical; min-height: 96px; }
 
 .modal-success { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-10) var(--space-6); text-align: center; }
 .modal-success p { margin: 0 0 var(--space-4); color: var(--text-secondary); }
-.success-icon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: var(--space-2); border-radius: 50%; background: #e7f6e7; color: #0d720a; }
+.success-icon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: var(--space-2); border-radius: 50%; background: var(--success-bg); color: var(--success-text); }
 
 @media (max-width: 560px) {
   .field-row { grid-template-columns: 1fr; }
@@ -739,7 +754,7 @@ textarea.input { resize: vertical; min-height: 96px; }
 }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
-.messages.history-thread { flex: none; padding: 0; max-height: 60dvh; }
+.messages.history-thread { flex: none; padding: 0; max-height: 60vh; max-height: 60dvh; }
 .history-divider {
   align-self: stretch;
   text-align: center;
