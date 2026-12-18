@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contract Review</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>
+        </svg>
+      </span>
+      <h1>Contract Review</h1>
+    </div>
+
+    <div class="header-actions">
+      <div id="file-chip" class="file-chip" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>
+        </svg>
+        <span id="file-name" class="file-name"></span>
+        <span id="file-size" class="file-meta"></span>
+      </div>
+      <button id="replace-btn" class="btn btn-ghost-dark" type="button" hidden>Replace PDF</button>
+      <button id="history-btn" class="btn btn-ghost-dark" type="button">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+        </svg>
+        Chat history
+      </button>
+      <button id="feedback-btn" class="btn btn-ghost-dark" type="button">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        Feedback
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left column: contract -->
+    <section class="panel document-panel" aria-labelledby="doc-heading">
+      <h2 id="doc-heading" class="visually-hidden">Contract preview</h2>
+      <div class="panel-toolbar">
+        <span class="eyebrow">Contract</span>
+        <span id="toolbar-status" class="toolbar-status" role="status">No contract selected</span>
+        <a id="open-tab" class="toolbar-link" href="#" target="_blank" rel="noopener" hidden>
+          Open in new tab
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>
+          </svg>
+        </a>
+      </div>
+
+      <p id="upload-error" class="upload-error" role="alert" hidden></p>
+      <div class="viewer">
+        <div id="drop-zone" class="drop-zone">
+          <span class="drop-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 17v-6M9 14l3-3 3 3"/>
+            </svg>
+          </span>
+          <p class="drop-title">Drop your contract PDF here</p>
+          <p class="drop-sub">or</p>
+          <button type="button" class="btn btn-primary drop-btn">Browse files</button>
+          <p class="drop-hint">PDF files only</p>
+        </div>
+        <iframe id="pdf-viewer" class="pdf-viewer" title="Contract PDF" hidden></iframe>
+      </div>
+      <input id="file-input" type="file" accept="application/pdf,.pdf" hidden>
+    </section>
+
+    <!-- Right column: chat -->
+    <section class="panel chat-panel" aria-labelledby="chat-heading">
+      <div class="chat-header">
+        <span class="chat-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>
+          </svg>
+        </span>
+        <div>
+          <h2 id="chat-heading">Ask about this contract</h2>
+          <p id="chat-hint">Answers are based on your uploaded contract.</p>
+        </div>
+      </div>
+
+      <div id="messages" class="messages" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions">
+        <div class="message assistant">Upload a contract to ask about payment terms, renewal dates, or termination clauses.</div>
+      </div>
+
+      <form id="chat-form" class="chat-form">
+        <label for="chat-input" class="visually-hidden">Your question</label>
+        <textarea id="chat-input" rows="1" placeholder="Ask about the contract…" aria-describedby="chat-hint" disabled></textarea>
+        <button id="send-btn" class="btn btn-primary send-btn" type="submit" disabled>
+          Send
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6"/>
+          </svg>
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <!-- Feedback modal (submit handled in feedback.js -> Supabase) -->
+  <dialog id="feedback-dialog" class="modal" aria-labelledby="fb-title">
+    <div class="modal-header">
+      <div>
+        <h2 id="fb-title">Send feedback</h2>
+        <p>Tell us how Contract Review is working for you.</p>
+      </div>
+      <button id="fb-close" class="icon-btn" type="button" aria-label="Close feedback form">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <form id="feedback-form" class="modal-body" novalidate>
+      <div id="fb-error" class="banner banner-danger" role="alert" hidden></div>
+
+      <fieldset class="field" id="fb-rating-field" aria-describedby="fb-rating-help">
+        <legend class="field-label">Rating <span class="req" aria-hidden="true">*</span><span class="visually-hidden">(required)</span></legend>
+        <div class="stars" id="fb-stars">
+              <input type="radio" id="fb-rating-1" name="rating" value="1" class="visually-hidden">
+              <label for="fb-rating-1" class="star" title="1 out of 5"><span class="visually-hidden">1 out of 5</span><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></label>
+              <input type="radio" id="fb-rating-2" name="rating" value="2" class="visually-hidden">
+              <label for="fb-rating-2" class="star" title="2 out of 5"><span class="visually-hidden">2 out of 5</span><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></label>
+              <input type="radio" id="fb-rating-3" name="rating" value="3" class="visually-hidden">
+              <label for="fb-rating-3" class="star" title="3 out of 5"><span class="visually-hidden">3 out of 5</span><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></label>
+              <input type="radio" id="fb-rating-4" name="rating" value="4" class="visually-hidden">
+              <label for="fb-rating-4" class="star" title="4 out of 5"><span class="visually-hidden">4 out of 5</span><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></label>
+              <input type="radio" id="fb-rating-5" name="rating" value="5" class="visually-hidden">
+              <label for="fb-rating-5" class="star" title="5 out of 5"><span class="visually-hidden">5 out of 5</span><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></label>
+          <span id="fb-rating-text" class="rating-text" aria-live="polite"></span>
+        </div>
+        <p id="fb-rating-help" class="help">1 is poor, 5 is excellent.</p>
+        <p id="fb-rating-err" class="field-error" hidden></p>
+      </fieldset>
+
+      <div class="field">
+        <label class="field-label" for="fb-comment">Feedback <span class="req" aria-hidden="true">*</span><span class="visually-hidden">(required)</span></label>
+        <textarea id="fb-comment" name="comment" class="input" rows="4" maxlength="1000" placeholder="What worked well? What could be better?" aria-describedby="fb-comment-err"></textarea>
+        <p id="fb-comment-err" class="field-error" hidden></p>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label" for="fb-name">Name <span class="opt">(optional)</span></label>
+          <input id="fb-name" name="name" class="input" type="text" autocomplete="name" maxlength="100">
+        </div>
+        <div class="field">
+          <label class="field-label" for="fb-email">Email <span class="opt">(optional)</span></label>
+          <input id="fb-email" name="email" class="input" type="email" autocomplete="email" maxlength="254" aria-describedby="fb-email-err">
+          <p id="fb-email-err" class="field-error" hidden></p>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="fb-cancel" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="fb-submit" class="btn btn-primary" type="submit">
+          <span class="spinner" aria-hidden="true" hidden></span>
+          <span id="fb-submit-label">Submit feedback</span>
+        </button>
+      </div>
+    </form>
+
+    <div id="fb-success" class="modal-success" role="status" hidden>
+      <span class="success-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </span>
+      <h2>Thank you for your feedback</h2>
+      <p>We have received your message.</p>
+      <button id="fb-done" class="btn btn-primary" type="button">Done</button>
+    </div>
+  </dialog>
+
+  <!-- Chat history (reads saved chats from Supabase) -->
+  <dialog id="history-dialog" class="modal modal-wide" aria-labelledby="hist-title">
+    <div class="modal-header">
+      <div class="hist-heading">
+        <button id="hist-back" class="icon-btn" type="button" aria-label="Back to all contracts" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
+        <div>
+          <h2 id="hist-title">Chat history</h2>
+          <p id="hist-sub">Saved conversations, grouped by contract.</p>
+        </div>
+      </div>
+      <button id="hist-close" class="icon-btn" type="button" aria-label="Close chat history">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div id="hist-body" class="hist-body"></div>
+  </dialog>
+
+  <script src="config.js"></script>
+  <script src="supabase.js"></script>
+  <script src="app.js"></script>
+  <script src="feedback.js"></script>
+  <script src="history.js"></script>
+</body>
+</html>
