@@ -1,0 +1,9 @@
+# In Netlify, set the site's Base directory to:
+#   agentic-ai-for-pms/week-5-spec-based-dev/dev-os/contractiq
+[build]
+  command = "npm run build"
+  # Relative to the base directory.
+  publish = ".next"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

@@ -1,9 +1,0 @@
-[build]
-  # Relative to the repository root.
-  base = "agentic-ai-for-pms/week-5-spec-based-dev/dev-os/contractiq"
-  command = "npm run build"
-  # Relative to base.
-  publish = ".next"
-
-[[plugins]]
-  package = "@netlify/plugin-nextjs"
